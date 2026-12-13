@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "fakewallet",
+  "version": "${version}",
+  "name": "Fake Wallet",
+  "description": "A clearly labeled pretend balance panel. Press Right Control in game.",
+  "license": "CC0-1.0",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.fakewallet.FakeWallet"] },
+  "depends": { "fabricloader": ">=0.19.0", "minecraft": "~26.1.2", "java": ">=25", "fabric-api": "*" }
+}
