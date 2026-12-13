@@ -5,9 +5,15 @@ import org.lwjgl.glfw.GLFW;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -21,6 +27,18 @@ public class FakeWallet implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Config.load();
+
+        // Its own command, so the server's /bal is left alone.
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
+                ClientCommands.literal("fakebal")
+                        .executes(ctx -> show(ctx.getSource()))
+                        .then(ClientCommands.argument("amount", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    String value = StringArgumentType.getString(ctx, "amount").trim();
+                                    Config.current.amount = value.substring(0, Math.min(value.length(), 20));
+                                    Config.save();
+                                    return show(ctx.getSource());
+                                }))));
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("fakewallet", "main"));
         KeyMapping menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -53,5 +71,10 @@ public class FakeWallet implements ClientModInitializer {
                     graphics.text(client.font, money, 4 + tagWidth, 4, COLORS[Math.floorMod(c.color, COLORS.length)]);
                     graphics.pose().popMatrix();
                 });
+    }
+
+    private static int show(FabricClientCommandSource source) {
+        source.sendFeedback(Component.literal("FAKE balance: $" + Config.current.amount));
+        return 1;
     }
 }
